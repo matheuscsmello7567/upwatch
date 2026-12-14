@@ -176,6 +176,15 @@ def test_the_queue_of_unsent_alerts_is_capped_dropping_the_oldest() -> None:
     assert store.snapshot.pending == old[-MAX_PENDING:]
 
 
+def test_a_big_outage_sends_every_alert_when_the_channel_works() -> None:
+    many = tuple(Target(id=f"t{i}", name=f"T{i}", url=f"https://t{i}.example/") for i in range(25))
+    service, _, store, inbox = monitor({t.id: "-" for t in many}, targets=many)
+    result = service.run()
+    assert len(inbox.received) == 25
+    assert result.sent == 25
+    assert store.snapshot.pending == ()
+
+
 def test_history_keeps_only_the_configured_number_of_checks() -> None:
     service, clock, store, _ = monitor({"api": "+" * 15, "site": "+" * 15})
     for _ in range(15):

@@ -90,7 +90,7 @@ class Monitor:
                     )
                 )
 
-        queue = [*previous.pending, *alerts][-MAX_PENDING:]
+        queue = [*previous.pending, *alerts]
         sent = 0
         while queue:
             try:
@@ -104,7 +104,8 @@ class Monitor:
             queue.pop(0)
             sent += 1
 
-        snapshot = Snapshot(states=states, history=history, pending=tuple(queue))
+        # The cap applies only to what could not be sent: a big outage still alerts in full.
+        snapshot = Snapshot(states=states, history=history, pending=tuple(queue[-MAX_PENDING:]))
         self._store.save(snapshot)
         page = build_page(self._config, snapshot, self._clock.now())
         pages = {renderer.filename: renderer.render(page) for renderer in self._renderers}

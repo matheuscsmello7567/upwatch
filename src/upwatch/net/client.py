@@ -97,20 +97,29 @@ class _PinnedConnection(http.client.HTTPConnection):
         super().__init__(host, port, timeout=timeout)
         self._address = address
         self._tls = tls
+        self._raw: socket.socket | None = None
+        self._aborted = False
 
     def connect(self) -> None:
-        sock = socket.create_connection((self._address, self.port), self.timeout)
-        if self._tls is not None:
-            sock = self._tls.wrap_socket(sock, server_hostname=self.host)
-        self.sock = sock
+        raw = socket.create_connection((self._address, self.port), self.timeout)
+        # Kept so abort() can cut a TLS handshake too (self.sock is set only after it).
+        self._raw = raw
+        if self._aborted:
+            raw.close()
+            raise TimeoutError
+        self.sock = (
+            raw if self._tls is None else self._tls.wrap_socket(raw, server_hostname=self.host)
+        )
+        if self._aborted:
+            raise TimeoutError
 
     def abort(self) -> None:
-        """Called by the watchdog thread: unblock whatever read is waiting."""
-        sock = self.sock
-        if sock is None:
-            return
-        with contextlib.suppress(OSError):  # already closed: nothing to unblock
-            sock.shutdown(socket.SHUT_RDWR)
+        """Called by the watchdog thread: unblock the connect, handshake or read waiting."""
+        self._aborted = True
+        for sock in (self.sock, self._raw):
+            if sock is not None:
+                with contextlib.suppress(OSError):  # already closed: nothing to unblock
+                    sock.shutdown(socket.SHUT_RDWR)
 
 
 class _Watchdog:
@@ -193,7 +202,10 @@ class SafeHttpClient:
         follow_redirects: bool = True,
     ) -> Response:
         deadline = self._monotonic() + limits.timeout
-        current = _parse(url, allow_credentials=True)
+        try:
+            current = _parse(url, allow_credentials=True)
+        except ValueError:
+            raise FetchError(ErrorKind.PROTOCOL) from None
         first_origin = current.origin
         authorization = current.authorization
         redirects = 0

@@ -8,9 +8,9 @@ import re
 import sys
 from collections.abc import Mapping
 from typing import TextIO
-from urllib.parse import urlsplit
 
 from upwatch.models import Alert, AlertKind, Channel
+from upwatch.net.client import _parse
 from upwatch.ports import HttpClient, Limits, Notifier
 
 NOTIFY_LIMITS = Limits(timeout=10, max_redirects=0, max_body_bytes=64 * 1024)
@@ -109,8 +109,11 @@ def _telegram(env: Mapping[str, str], client: HttpClient) -> TelegramNotifier:
 
 def _ntfy(env: Mapping[str, str], client: HttpClient) -> NtfyNotifier:
     topic_url = _required(env, "NTFY_TOPIC_URL")
-    parts = urlsplit(topic_url)
-    if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:
+    try:
+        parsed = _parse(topic_url, allow_credentials=False)  # the client's own parser
+    except ValueError:
+        raise ChannelError("NTFY_TOPIC_URL must be an https URL") from None
+    if parsed.scheme != "https":
         raise ChannelError("NTFY_TOPIC_URL must be an https URL")
     token = env.get("NTFY_TOKEN") or None
     if token is not None and not _VISIBLE.fullmatch(token):

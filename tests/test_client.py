@@ -604,6 +604,48 @@ def test_errors_are_classified_without_their_text(
     assert _classify(error, fired=fired) is kind
 
 
+def test_a_malformed_url_is_a_failed_check_not_a_crash() -> None:
+    kind = fetch_error(lambda: client().request("GET", "https://a.example:44a/", limits=LIMITS))
+    assert kind is ErrorKind.PROTOCOL
+
+
+def test_an_abort_before_connecting_closes_the_new_socket() -> None:
+    with server(respond()) as fake:
+        connection = _PinnedConnection("status.test", fake.port, "127.0.0.1", None, timeout=1)
+        connection.abort()
+        with pytest.raises(TimeoutError):
+            connection.connect()
+    assert connection._raw is not None
+    assert connection._raw.fileno() == -1
+
+
+def test_an_abort_during_the_tls_handshake_cuts_it() -> None:
+    """self.sock is still None while the handshake runs: the raw socket must be reachable."""
+    left, right = socket.socketpair()
+    with left, right:
+        connection = _PinnedConnection("status.test", 443, "127.0.0.1", None, timeout=1)
+        connection._raw = left
+        connection.abort()
+        assert right.recv(1) == b""
+
+
+def test_a_handshake_that_ends_after_the_abort_is_refused(ca: trustme.CA) -> None:
+    class AbortingContext:
+        def __init__(self, connection: _PinnedConnection) -> None:
+            self.connection = connection
+
+        def wrap_socket(self, sock: socket.socket, server_hostname: str) -> socket.socket:
+            self.connection.abort()
+            return sock
+
+    with server(respond()) as fake:
+        connection = _PinnedConnection("status.test", fake.port, "127.0.0.1", None, timeout=1)
+        connection._tls = AbortingContext(connection)  # type: ignore[assignment]
+        with pytest.raises(TimeoutError):
+            connection.connect()
+        connection.close()
+
+
 def test_aborting_before_connecting_is_harmless() -> None:
     _PinnedConnection("status.test", 80, "127.0.0.1", None, timeout=1).abort()
 

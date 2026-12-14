@@ -30,6 +30,12 @@ METADATA_ADDRESSES: frozenset[IPAddress] = frozenset(
 )
 
 _NAT64 = ipaddress.IPv6Network("64:ff9b::/96")
+# Legacy forms Python's is_global does not catch.
+_LEGACY_V6 = (
+    ipaddress.IPv6Network("::/96"),  # IPv4-compatible (deprecated)
+    ipaddress.IPv6Network("::ffff:0:0:0/96"),  # SIIT IPv4-translated
+    ipaddress.IPv6Network("fec0::/10"),  # site-local (deprecated)
+)
 
 
 def parse_networks(values: Sequence[str]) -> tuple[IPNetwork, ...]:
@@ -73,4 +79,6 @@ class AddressPolicy:
             )
         if any(address in network for network in self._allow):
             return True
+        if any(address in network for network in _LEGACY_V6):
+            return False
         return address.is_global and not address.is_multicast

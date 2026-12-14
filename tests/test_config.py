@@ -120,7 +120,7 @@ def test_ids_are_ascii_slugs_of_the_name(name: str, slug: str) -> None:
         ('[settings]\ntitle = "a\\u0007b"\n' + MINIMAL, "settings.title: control characters"),
         (
             "[settings]\nflap_window = 5\nflap_threshold = 6\n" + MINIMAL,
-            "settings.flap_threshold: must be between 2 and settings.flap_window (5)",
+            "settings.flap_threshold: must be between 4 and settings.flap_window (5)",
         ),
         ("[settings]\nallow_networks = '10.0.0.0/8'\n" + MINIMAL, "must be a list of text"),
         ("[settings]\nallow_networks = [8]\n" + MINIMAL, "must be a list of text"),
@@ -184,6 +184,28 @@ def test_ids_are_ascii_slugs_of_the_name(name: str, slug: str) -> None:
 def test_mistakes_are_reported_with_the_place_to_fix(text: str, message: str) -> None:
     with pytest.raises(ConfigError, match=re.escape(message)):
         load_config(text)
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://ops:p[a]ss@billing-private.example/", "https://[not-closed.example/"],
+)
+def test_odd_brackets_are_a_config_error_that_does_not_echo_the_host(url: str) -> None:
+    with pytest.raises(ConfigError) as caught:
+        load_config(f"[[targets]]\nname = 'A'\nurl = '{url}'")
+    assert "billing-private" not in str(caught.value)
+    assert "not-closed" not in str(caught.value)
+
+
+def test_credentials_over_plain_http_are_refused() -> None:
+    with pytest.raises(ConfigError, match="credentials need https"):
+        load_config("[[targets]]\nname = 'A'\nurl = 'http://u:p@a.example/'")
+
+
+def test_a_flap_threshold_below_4_is_refused() -> None:
+    """With 2, a single blip (down then up) would already count as flapping."""
+    with pytest.raises(ConfigError, match="flap_threshold"):
+        load_config("[settings]\nflap_threshold = 3\n" + MINIMAL)
 
 
 def test_the_number_of_targets_is_capped() -> None:
