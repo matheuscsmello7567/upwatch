@@ -113,7 +113,7 @@ Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). The page lands in `demo
 uv run pytest
 ```
 
-331 tests, 100% branch coverage, no network: only loopback sockets are allowed (a fixture refuses anything else), servers are fakes on `127.0.0.1`, TLS uses a test CA. Edge cases covered with real sockets: timeout, slow drip, DNS failure and slow DNS, rebinding, redirect to a private or metadata address, https→http, oversized bodies (declared, chunked, close-delimited, Content-Length next to chunked), untrusted and mismatched certificates, refused and dropped connections, garbage instead of HTTP, a flapping target.
+351 tests, 100% branch coverage, no network: only loopback sockets are allowed (a fixture refuses anything else), servers are fakes on `127.0.0.1`, TLS uses a test CA. Edge cases covered with real sockets: timeout, slow drip, DNS failure and slow DNS, rebinding, redirect to a private or metadata address, https→http, oversized bodies (declared, chunked, close-delimited, Content-Length next to chunked), untrusted and mismatched certificates, refused and dropped connections, garbage instead of HTTP, a flapping target.
 
 Manual mutation testing: [`scripts/mutation.py`](scripts/mutation.py) breaks the code on purpose, one plausible bug at a time, and checks that a test fails. Results in [`docs/mutation-testing.md`](docs/mutation-testing.md).
 

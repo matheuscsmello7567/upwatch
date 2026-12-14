@@ -223,7 +223,13 @@ MUTATIONS = [
         'netloc = host if port is None else f"{host}:{port}"',
         "netloc = parts.netloc",
     ),
-    Mutation("M28", "query values shown", "redact.py", 'keys = [(key, "***")', "keys = [(key, _)"),
+    Mutation(
+        "M28",
+        "query values shown",
+        "redact.py",
+        'urlencode([(piece.partition("=")[0], "***")], safe="*") if "=" in piece',
+        'piece if "=" in piece',
+    ),
     Mutation(
         "M29",
         "raw URL on the page when show_url is on",
@@ -271,8 +277,8 @@ MUTATIONS = [
         "M35",
         "plain-http ntfy topic accepted",
         "notifiers.py",
-        'parts.scheme != "https"',
-        'parts.scheme not in {"http", "https"}',
+        'if parsed.scheme != "https":',
+        "if False:",
     ),
     # Checker and store
     Mutation(
