@@ -74,15 +74,22 @@ Who can do what, and what stops them:
 | A target (or anyone who controls its DNS) points the monitor at internal services: `localhost`, the router, `10.x`, cloud metadata at `169.254.169.254` or Azure's `168.63.129.16` (GitHub runners are Azure VMs) | [`addresses.py`](src/upwatch/net/addresses.py) allows only globally routable unicast addresses. Loopback, private, link-local, CGNAT, multicast, reserved and metadata addresses are blocked, also when wrapped in IPv6 (`::ffff:127.0.0.1`, 6to4, Teredo, NAT64). A range opens only through `allow_networks`; a metadata address only when listed by itself. |
 | DNS rebinding: the name resolves to a public IP for the check and to a private one for the connection | Each hop is resolved once, **every** answer must pass the policy, and the socket connects to that checked address. The certificate is still verified against the name (SNI and `Host` keep the real name). |
 | A redirect to a private address, to `file:`/`javascript:`, from https to http, or with credentials | Every `Location` is parsed and judged again like a new URL; at most `max_redirects` hops. Basic auth from the config URL is never sent to another origin. |
-| A server answers slowly, a byte at a time, or with a huge body | One deadline covers DNS, connect, TLS, headers and body; a watchdog closes the socket when it passes. Bodies stop at `max_body_kib` (declared length, chunked and close-delimited alike). |
+| A server answers slowly, a byte at a time, or with a huge body | One deadline covers DNS, connect, TLS handshake, headers and body; a watchdog closes the socket when it passes, also in the middle of a handshake. At most 20 targets, so a run of all-timeouts still ends inside the job limit. Bodies stop at `max_body_kib` (declared length, chunked and close-delimited alike). |
 | Man in the middle | TLS is always verified (TLS 1.2+); a context with verification off is refused in code, and the config has no switch for it. |
 | Private URLs leak through the public repo: logs, artifacts, the page, `status.json`, the `status-data` branch, alerts, error messages | The state stores ids, names, timings and a fixed list of error kinds, never a URL. Errors are classified and their raw text dropped. Config errors name the key, never the value. Shown URLs lose user, password, query values and fragment. A test runs the whole service with a URL full of secrets and searches every output for them. |
 | Script injection into the page through a target name, the title or a URL | Everything is escaped with `html.escape`; the page has no JavaScript, and a Content-Security-Policy with `default-src 'none'` and the hash of its one inline style blocks scripts anyway. |
 | A target name starting with `::` injects a GitHub workflow command | Every log line starts with `check: `. |
 | Alert storms | Hysteresis, one alert per status change, flapping detection, a capped retry queue. |
 | Alert-channel secrets | Only from environment variables (Actions secrets); validated by shape, never printed. The Telegram token lives only in the request URL. |
-| A compromised dependency | No runtime dependencies. Dev tools are locked in `uv.lock`; Actions are pinned to commit SHAs; pre-commit hooks frozen to SHAs; Dependabot waits 7 days before proposing a release. |
+| A compromised dependency | No runtime dependencies, and the scheduled job runs straight from `src/` on a pinned Python: nothing is built or downloaded from PyPI where the secrets are. Dev tools are locked in `uv.lock`; Actions are pinned to commit SHAs; pre-commit hooks frozen to SHAs; Dependabot waits 7 days before proposing a release. |
 | The workflow token is abused | `permissions: {}` by default. The job that runs upwatch only reads. The job that pushes never runs project code and keeps the token out of `.git/config`. Fork pull requests get no secrets and do not trigger the monitor. |
+
+Known and accepted:
+
+- `allow_networks` applies to every target, so a hostile target could redirect into an opened range and read success or failure on the public page. Open a range only when the runner can reach it, and only for targets you trust.
+- If the publish job fails, the next run starts from the last published state and may repeat an alert once per run until publishing works again (a red run that GitHub e-mails about).
+- `zizmor` runs `--offline` in CI, so it does not confirm that a pinned SHA belongs to the tag in its comment; Dependabot updates the pins.
+- A secret in the URL **path** cannot be told apart from a normal path: keep `show_url = false` (the default) for such URLs.
 
 Out of scope: a malicious repository owner (they write the config), and availability of GitHub itself (if Actions is down, the monitor is too).
 

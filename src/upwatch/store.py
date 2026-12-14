@@ -207,7 +207,7 @@ def encode(snapshot: Snapshot) -> str:
 def decode(text: str) -> Snapshot:
     try:
         document = _table(json.loads(text))
-    except ValueError:
+    except (ValueError, RecursionError):
         _damaged()
     if document.get("version") != FORMAT_VERSION:
         _damaged()

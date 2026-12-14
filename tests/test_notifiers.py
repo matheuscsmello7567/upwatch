@@ -216,6 +216,13 @@ def test_an_empty_ntfy_token_means_no_token() -> None:
             {"NTFY_TOPIC_URL": "https://user:pw@ntfy.sh/t"},
             "NTFY_TOPIC_URL must be an https URL",
         ),
+        ("ntfy", {"NTFY_TOPIC_URL": "https://ntfy.sh/t\n"}, "NTFY_TOPIC_URL must be an https URL"),
+        ("ntfy", {"NTFY_TOPIC_URL": "https://ntfy.sh/t "}, "NTFY_TOPIC_URL must be an https URL"),
+        (
+            "ntfy",
+            {"NTFY_TOPIC_URL": "https://ntfy.sh:44a/t"},
+            "NTFY_TOPIC_URL must be an https URL",
+        ),
         (
             "ntfy",
             {"NTFY_TOPIC_URL": "https://ntfy.sh/t", "NTFY_TOKEN": "bad token\n"},

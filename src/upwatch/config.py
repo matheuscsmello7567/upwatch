@@ -18,7 +18,8 @@ from urllib.parse import urlsplit
 from upwatch.models import Channel, Config, Method, Settings, Target
 from upwatch.net.addresses import parse_networks
 
-MAX_TARGETS = 50
+# 20 x (2 tries x 10 s + 3 s) = 7.7 min worst case, inside the 15 min job.
+MAX_TARGETS = 20
 MAX_URL_LENGTH = 2048
 _CHANNELS: tuple[str, ...] = get_args(Channel.__value__)
 _METHODS: tuple[str, ...] = get_args(Method.__value__)
@@ -115,10 +116,10 @@ def _settings(data: object) -> Settings:
     table = _Table({} if data is None else data, "settings")
     defaults = Settings()
     flap_window = table.integer("flap_window", defaults.flap_window, 4, 50)
-    flap_threshold = table.integer("flap_threshold", defaults.flap_threshold, 2, 50)
+    flap_threshold = table.integer("flap_threshold", defaults.flap_threshold, 4, 50)
     if flap_threshold > flap_window:
         raise ConfigError(
-            f"settings.flap_threshold: must be between 2 and settings.flap_window ({flap_window})"
+            f"settings.flap_threshold: must be between 4 and settings.flap_window ({flap_window})"
         )
     try:
         networks = parse_networks(table.texts("allow_networks"))
@@ -163,16 +164,18 @@ def _url(value: object, where: str) -> str:
         raise ConfigError(f"{where}: must be ASCII; write international names as xn--...")
     if any(char <= " " or char == "\x7f" for char in value):
         raise ConfigError(f"{where}: must be a URL without spaces or control characters")
-    parts = urlsplit(value)
     try:
+        parts = urlsplit(value)  # raises on odd brackets; the message would echo the URL
         host = parts.hostname
         parts.port  # noqa: B018 - parsing the port is the check
     except ValueError:
-        raise ConfigError(f"{where}: must be a URL with a valid port") from None
+        raise ConfigError(f"{where}: must be a valid URL (host, port and brackets)") from None
     if parts.scheme not in {"http", "https"} or not host:
         raise ConfigError(f"{where}: must be an http(s) URL with a host")
     if not _is_ip_literal(host) and not _HOST.fullmatch(host):
         raise ConfigError(f"{where}: must be a URL with a valid host name")
+    if parts.scheme == "http" and (parts.username is not None or parts.password is not None):
+        raise ConfigError(f"{where}: credentials need https (over http they travel in clear)")
     return parts._replace(fragment="").geturl()
 
 

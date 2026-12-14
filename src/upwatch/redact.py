@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.parse import urlencode, urlsplit
 
 HIDDEN = "(hidden)"
 
@@ -27,6 +27,9 @@ def redact_url(url: str) -> str:
     netloc = host if port is None else f"{host}:{port}"
     shown = f"{parts.scheme.lower()}://{netloc}{parts.path}"
     if parts.query:
-        keys = [(key, "***") for key, _ in parse_qsl(parts.query, keep_blank_values=True)]
-        shown += "?" + urlencode(keys, safe="*")
+        # A part without "=" may be a bare token (?abc123): it is hidden whole.
+        shown += "?" + "&".join(
+            urlencode([(piece.partition("=")[0], "***")], safe="*") if "=" in piece else "***"
+            for piece in parts.query.split("&")
+        )
     return shown

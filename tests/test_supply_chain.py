@@ -78,6 +78,20 @@ def test_only_the_publish_job_can_write_and_it_runs_no_project_code() -> None:
     assert "upwatch" not in publish.replace("upwatch never", "")
 
 
+def test_the_monitor_builds_nothing_and_pins_python() -> None:
+    """The job with the secrets downloads no build backend and runs a known Python."""
+    check = _text(ROOT / ".github" / "workflows" / "monitor.yml").split("\n  publish:\n")[0]
+    assert "uv sync" not in check
+    assert "--no-project --python 3.13 python -m upwatch" in check
+    assert "PYTHONPATH: src" in check
+
+
+def test_publish_copies_only_the_expected_files() -> None:
+    publish = _text(ROOT / ".github" / "workflows" / "monitor.yml").split("\n  publish:\n")[1]
+    assert "cp out/state.json out/site/index.html out/site/status.json pub/" in publish
+    assert "cd out" not in publish
+
+
 def test_pre_commit_hooks_are_frozen_to_a_commit_sha() -> None:
     revs = re.findall(r"rev: *(\S+)", _text(ROOT / ".pre-commit-config.yaml"))
     assert revs

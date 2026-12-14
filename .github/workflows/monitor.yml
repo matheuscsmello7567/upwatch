@@ -22,7 +22,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15 # config caps targets at 20: worst case about 8 minutes
     permissions:
       contents: read # checkout and reading the status-data branch; nothing more
     steps:
@@ -33,7 +33,6 @@ jobs:
         with:
           version: "0.13.13" # pinned: otherwise setup-uv installs the latest uv
           enable-cache: false
-      - run: uv sync --locked --no-dev
       - name: Restore the previous state
         run: |
           if git ls-remote --exit-code --heads origin status-data > /dev/null; then
@@ -51,12 +50,13 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
           NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          # upwatch has no dependencies: it runs straight from src/, so nothing is built or
+          # downloaded from PyPI in the job that holds the secrets. Python is pinned.
+          PYTHONPATH: src
         run: |
-          if [ -n "$UPWATCH_CONFIG" ]; then
-            uv run --no-dev upwatch run --config-env UPWATCH_CONFIG --state state.json --site site
-          else
-            uv run --no-dev upwatch run --config examples/public.toml --state state.json --site site
-          fi
+          if [ -n "$UPWATCH_CONFIG" ]; then source="--config-env=UPWATCH_CONFIG"
+          else source="--config=examples/public.toml"; fi
+          uv run --no-project --python 3.13 python -m upwatch run "$source" --state state.json --site site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: status
@@ -81,8 +81,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd out
-          mv site/* . && rmdir site
+          # Only the three expected files are published; anything else in the artifact
+          # (a planted .git, say) is left behind.
+          mkdir pub
+          cp out/state.json out/site/index.html out/site/status.json pub/
+          cd pub
           touch .nojekyll
           git init -q -b status-data
           git add -A

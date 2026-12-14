@@ -53,6 +53,10 @@ def test_public_addresses_are_allowed(address: str) -> None:
         ("2001:0:4136:e378:8000:63bf:f5ff:fffe", "Teredo wrapping a private client"),
         ("64:ff9b::7f00:1", "NAT64 wrapping loopback"),
         ("64:ff9b::a9fe:a9fe", "NAT64 wrapping metadata"),
+        ("::127.0.0.1", "IPv4-compatible (deprecated)"),
+        ("::5db8:d70e", "IPv4-compatible, even of a public address"),
+        ("::ffff:0:a00:1", "SIIT translated"),
+        ("fec0::1", "site-local (deprecated)"),
     ],
 )
 def test_local_private_and_metadata_addresses_are_blocked(address: str, why: str) -> None:

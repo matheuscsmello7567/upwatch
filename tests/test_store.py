@@ -165,3 +165,10 @@ def _set(data: object, keys: list[str | int], value: object) -> object:
         node = node[key]  # type: ignore[index]
     node[keys[-1]] = value  # type: ignore[index]
     return data
+
+
+def test_a_deeply_nested_file_is_damaged_not_a_crash(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    path.write_text("[" * 200_000, encoding="utf-8")
+    with pytest.raises(StoreError):
+        JsonStateStore(path).load()
