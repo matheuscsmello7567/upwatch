@@ -31,3 +31,9 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# upwatch: real config and local outputs
+*.local.toml
+state.json
+site/
+demo-site/

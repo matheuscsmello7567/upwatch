@@ -1,0 +1,95 @@
+# The monitor itself, on a schedule.
+#   check   -> runs upwatch with a READ-ONLY token: checks the targets, sends alerts and
+#              uploads the new state and page. The real targets come from the UPWATCH_CONFIG
+#              secret; without it the public demo (examples/public.toml) is checked.
+#   publish -> the only job that can write, and it never runs project code: it puts the
+#              state and the page on the status-data branch as ONE commit (force-pushed, so
+#              the branch never grows). GitHub Pages serves that branch.
+# Logs of a public repository are public: upwatch never prints a URL, a host or raw error text.
+name: Monitor
+
+on:
+  schedule:
+    - cron: "7-59/10 * * * *" # every 10 minutes, away from the top of the hour
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout and reading the status-data branch; nothing more
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13" # pinned: otherwise setup-uv installs the latest uv
+          enable-cache: false
+      - run: uv sync --locked --no-dev
+      - name: Restore the previous state
+        run: |
+          if git ls-remote --exit-code --heads origin status-data > /dev/null; then
+            git fetch --no-tags --depth=1 origin status-data
+            git show FETCH_HEAD:state.json > state.json
+          else
+            echo "No status-data branch yet: this is the first run."
+          fi
+      # Repository secrets (not an environment): only the owner can push, fork pull requests
+      # never receive secrets, and an environment would add a deployment record every run.
+      - name: Check the targets
+        env:
+          UPWATCH_CONFIG: ${{ secrets.UPWATCH_CONFIG }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+        run: |
+          if [ -n "$UPWATCH_CONFIG" ]; then
+            uv run --no-dev upwatch run --config-env UPWATCH_CONFIG --state state.json --site site
+          else
+            uv run --no-dev upwatch run --config examples/public.toml --state state.json --site site
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: status
+          path: |
+            state.json
+            site/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push to status-data (main is protected by a ruleset)
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: status
+          path: out
+      - name: Publish the state and the page as one commit on status-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          mv site/* . && rmdir site
+          touch .nojekyll
+          git init -q -b status-data
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "status: $(date -u +%FT%TZ)"
+          # The token lives only in this command, never in .git/config.
+          basic="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic $basic" \
+              push --force --quiet "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:status-data

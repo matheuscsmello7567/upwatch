@@ -1,0 +1,36 @@
+# Copy to upwatch.local.toml (git-ignored) or paste into the UPWATCH_CONFIG secret.
+# Every key is optional except the targets' name and url. Unknown keys are errors.
+# Secrets of the alert channel never go here: they come from environment variables.
+
+[settings]
+title = "My status"          # page title
+timeout_seconds = 10         # one deadline for DNS + connect + TLS + headers + body
+retries = 1                  # extra tries inside the same run before a check counts as failed
+retry_delay_seconds = 3
+fail_threshold = 2           # failed runs in a row before DOWN
+recover_threshold = 2        # good runs in a row before UP again
+flap_window = 10             # recent outcomes kept for flapping detection
+flap_threshold = 6           # up/down changes in the window that mean "flapping"
+max_redirects = 3
+max_body_kib = 1024          # bigger answers fail as too_large: point at a health endpoint
+history_size = 1008          # checks kept per target (7 days every 10 minutes)
+# Private, loopback, link-local and metadata addresses are blocked. Open a range only for
+# a target that really lives there, e.g. a box on a VPN:
+allow_networks = []          # e.g. ["10.8.0.0/24"]
+
+[alerts]
+channel = "telegram"         # none | console | telegram | ntfy
+# telegram: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID
+# ntfy:     NTFY_TOPIC_URL (https) and, for a protected topic, NTFY_TOKEN
+
+[[targets]]
+name = "App"                 # shown on the page and in alerts: pick a name you are happy to publish
+url = "https://app.example.com/health"
+expect_text = "ok"           # optional: this text must be in the body
+
+[[targets]]
+name = "Staging"
+url = "https://user:password@staging.example.com/"   # basic auth works; it is never shown
+method = "HEAD"              # GET (default) or HEAD
+expect_status = [200, 401]   # optional: instead of "any 2xx"
+show_url = false             # default; when true the page shows the URL without credentials or query values

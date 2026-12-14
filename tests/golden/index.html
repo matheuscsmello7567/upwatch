@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-FAR+YN/0Zk3CO9wTxn/tdYmSL34AKIF+aGNsfqAHKuo='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="refresh" content="300">
+<title>Acme status</title>
+<style>:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--text:#1d1f21;--muted:#5f6368;
+--line:#e3e3df;--up:#1a7f37;--down:#c62828;--warn:#b26a00;--none:#9aa0a6}
+@media (prefers-color-scheme:dark){:root{--bg:#121314;--card:#1c1d1f;--text:#e8eaed;
+--muted:#a0a4a8;--line:#2e3033;--up:#3fb950;--down:#f85149;--warn:#d29922;--none:#6e7681}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2.5rem 1rem 3rem}
+h1{font-size:1.6rem;margin:0 0 .25rem}
+.overall{margin:0 0 2rem;font-weight:600}
+.overall.up{color:var(--up)}.overall.down{color:var(--down)}.overall.warn{color:var(--warn)}
+ul.targets{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
+.target{background:var(--card);border:1px solid var(--line);border-radius:.75rem;
+padding:1rem 1.25rem}
+.head{display:flex;align-items:center;gap:.6rem}
+.head h2{font-size:1.1rem;margin:0;flex:1;overflow-wrap:anywhere}
+.badge{font-size:.8rem;font-weight:600;padding:.1rem .6rem;border-radius:1rem;color:#fff;
+background:var(--none)}
+.up .badge{background:var(--up)}.down .badge{background:var(--down)}
+.flapping .badge{background:var(--warn)}
+.url{margin:.25rem 0 0;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.5rem;margin:.9rem 0}
+dl div{margin:0}dt{color:var(--muted);font-size:.8rem}
+dd{margin:0;font-variant-numeric:tabular-nums}
+.bars{display:flex;gap:2px;height:1.75rem;margin:0;padding:0;list-style:none}
+.bars li{flex:1;border-radius:2px;background:var(--none)}
+.bars li.ok{background:var(--up)}.bars li.fail{background:var(--down)}
+.legend{margin:.3rem 0 0;color:var(--muted);font-size:.8rem}
+.error{margin:.6rem 0 0;color:var(--down);font-size:.9rem}
+footer{margin-top:2.5rem;color:var(--muted);font-size:.85rem}
+footer a{color:inherit}</style>
+</head>
+<body>
+<main>
+<header><h1>Acme status</h1><p class="overall down">1 of 4 down</p></header>
+<ul class="targets">
+<li class="target up"><div class="head"><h2>Website</h2><span class="badge">Up</span></div><dl><div><dt>Response</dt><dd>210 ms</dd></div><div><dt>Uptime 24 h</dt><dd>100.00%</dd></div><div><dt>Uptime 7 d</dt><dd>100.00%</dd></div><div><dt>Status since</dt><dd>2026-12-14 07:00 UTC</dd></div></dl><ol class="bars" aria-hidden="true"><li class="ok" title="2026-12-14 11:40 UTC · 210 ms"></li><li class="ok" title="2026-12-14 11:50 UTC · 210 ms"></li></ol><p class="legend">Last 2 checks, oldest first: 2 up, 0 down.</p></li>
+<li class="target down"><div class="head"><h2>API</h2><span class="badge">Down</span></div><p class="url">https://api.example/health?token=***</p><dl><div><dt>Response</dt><dd>-</dd></div><div><dt>Uptime 24 h</dt><dd>96.55%</dd></div><div><dt>Uptime 7 d</dt><dd>96.55%</dd></div><div><dt>Status since</dt><dd>2026-12-14 07:00 UTC</dd></div></dl><ol class="bars" aria-hidden="true"><li class="ok" title="2026-12-14 11:40 UTC · 210 ms"></li><li class="fail" title="2026-12-14 11:50 UTC · timed out"></li></ol><p class="legend">Last 2 checks, oldest first: 1 up, 1 down.</p><p class="error">Last error: timed out</p></li>
+<li class="target flapping"><div class="head"><h2>Previews</h2><span class="badge">Unstable</span></div><dl><div><dt>Response</dt><dd>210 ms</dd></div><div><dt>Uptime 24 h</dt><dd>50.00%</dd></div><div><dt>Uptime 7 d</dt><dd>50.00%</dd></div><div><dt>Status since</dt><dd>2026-12-14 07:00 UTC</dd></div></dl><ol class="bars" aria-hidden="true"><li class="fail" title="2026-12-14 11:50 UTC · unexpected HTTP status"></li><li class="ok" title="2026-12-14 12:00 UTC · 210 ms"></li></ol><p class="legend">Last 2 checks, oldest first: 1 up, 1 down.</p></li>
+<li class="target unknown"><div class="head"><h2>Staging</h2><span class="badge">Checking</span></div><dl><div><dt>Response</dt><dd>-</dd></div><div><dt>Uptime 24 h</dt><dd>-</dd></div><div><dt>Uptime 7 d</dt><dd>-</dd></div><div><dt>Status since</dt><dd>-</dd></div></dl></li>
+</ul>
+<footer>Updated 2026-12-14 12:00 UTC by <a href="https://github.com/matheuscsmello7567/upwatch">upwatch</a>.</footer>
+</main>
+</body>
+</html>

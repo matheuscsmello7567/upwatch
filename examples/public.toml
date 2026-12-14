@@ -1,0 +1,29 @@
+# The public demo: what the scheduled workflow checks when no UPWATCH_CONFIG secret is set.
+# Neutral, public endpoints only; every few minutes is a negligible load for any of them.
+[settings]
+title = "upwatch demo"
+
+[alerts]
+channel = "none"
+
+[[targets]]
+name = "GitHub status API"
+url = "https://www.githubstatus.com/api/v2/status.json"
+expect_text = "indicator"
+show_url = true
+
+[[targets]]
+name = "Python.org"
+url = "https://www.python.org/"
+show_url = true
+
+[[targets]]
+name = "Wikipedia"
+url = "https://www.wikipedia.org/"
+show_url = true
+
+[[targets]]
+name = "example.com"
+url = "https://example.com/"
+expect_text = "Example Domain"
+show_url = true

@@ -1,7 +1,8 @@
 # Install once per clone:  pipx run pre-commit install   (or: uvx pre-commit install)
+# Revs are frozen to commit SHAs (tags are mutable): pre-commit autoupdate --freeze
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
@@ -12,7 +13,7 @@ repos:
       - id: detect-private-key
   # Only touches .py files; harmless in Node projects.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4 # frozen: v0.17.7 (same ruff as uv.lock)
     hooks:
       - id: ruff-check
         args: [--fix]

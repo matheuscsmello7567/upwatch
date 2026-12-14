@@ -1,0 +1,70 @@
+[project]
+name = "upwatch"
+version = "0.1.0"
+description = "Uptime monitor that runs on a GitHub Actions schedule, alerts without storms and publishes a static status page. No runtime dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+# Standard library only: http.client, ssl, socket, ipaddress, tomllib, json, html.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/matheuscsmello7567/upwatch"
+Repository = "https://github.com/matheuscsmello7567/upwatch"
+Issues = "https://github.com/matheuscsmello7567/upwatch/issues"
+
+[project.scripts]
+upwatch = "upwatch.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=6",
+    "mypy>=1.13",
+    "ruff>=0.17",
+    # Test-only certificate authority, so TLS is tested against a local server.
+    "trustme>=1.2",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "-q",
+    "--strict-markers",
+    "--cov=upwatch",
+    "--cov-report=term-missing",
+    "--cov-fail-under=100",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "examples", "scripts"]
+
+[tool.ruff]
+line-length = 99
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "PT", "N", "C4", "PL"]
+ignore = ["PLR2004"]
+
+# Up to 7: the monitor takes one adapter per port, and an HTTP request has a few keywords.
+[tool.ruff.lint.pylint]
+max-args = 7
+max-positional-args = 7
+
+[tool.ruff.lint.per-file-ignores]
+# S105: fake tokens and passwords are test data.
+"tests/**" = ["S101", "S105", "PLR0913", "PLR0917"]

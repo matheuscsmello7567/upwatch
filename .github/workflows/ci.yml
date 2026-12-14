@@ -1,7 +1,8 @@
-# One workflow for both stacks: each job runs only if its manifest exists.
-#   pyproject.toml -> Python job (uv + mypy if configured + pytest, version matrix)
-#   always         -> hygiene job (pre-commit: whitespace, yaml/json, keys, ruff)
-#   package.json   -> Node job (npm ci + lint + test + build)
+# hygiene -> pre-commit (whitespace, yaml/json, large files, private keys, ruff lint + format)
+#            and zizmor (GitHub Actions security lint)
+# python  -> uv sync --locked, mypy --strict, pytest (100% branch coverage; only loopback
+#            sockets, fake servers and a test CA), the demo end to end, then the wheel
+# Actions are pinned to full commit SHAs; Dependabot keeps them current.
 name: CI
 
 on:
@@ -9,64 +10,55 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  detect:
-    runs-on: ubuntu-latest
-    outputs:
-      python: ${{ steps.stack.outputs.python }}
-      node: ${{ steps.stack.outputs.node }}
-    steps:
-      - uses: actions/checkout@v7
-      - id: stack
-        run: |
-          echo "python=$([ -f pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "node=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
   hygiene:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
-      - name: pre-commit (whitespace, yaml/json, large files, private keys)
-        run: pipx run pre-commit run --all-files --show-diff-on-failure
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: pre-commit (whitespace, yaml/json, large files, private keys, ruff)
+        run: pipx run --spec pre-commit==4.7.0 pre-commit run --all-files --show-diff-on-failure
+      - name: zizmor (workflow security)
+        run: pipx run zizmor==1.33.1 --offline .
 
   python:
-    needs: detect
-    if: needs.detect.outputs.python == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        # List every version that `requires-python` in pyproject.toml promises.
+        # Every version `requires-python` promises.
         python-version: ["3.12", "3.13", "3.14"]
     env:
       UV_PYTHON: ${{ matrix.python-version }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13" # pinned: otherwise setup-uv installs the latest uv
       # --locked fails when uv.lock is stale instead of silently re-resolving.
       - run: uv sync --locked
-      # Lint and format run in the hygiene job, pinned by .pre-commit-config.yaml,
-      # so CI and the local hook can never disagree on the ruff version.
-      - name: Type check (only if pyproject.toml has [tool.mypy])
-        run: |
-          if grep -q '^\[tool\.mypy\]' pyproject.toml; then uv run mypy; else echo "no [tool.mypy], skipped"; fi
-      - name: Test
+      - name: Type check
+        run: uv run mypy
+      - name: Test (no network, 100% coverage)
         run: uv run pytest
-
-  node:
-    needs: detect
-    if: needs.detect.outputs.node == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-          cache: npm
-      - run: npm ci
-      - run: npm run lint --if-present
-      - run: npm test
-      - run: npm run build --if-present
+      - name: Demo end to end (fake services on loopback, simulated clock)
+        run: uv run python examples/demo.py --out demo-site
+      - name: Build and run the wheel
+        run: |
+          uv build
+          uvx --isolated --from "$(ls dist/*.whl)" upwatch --version

@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-14 12:00 UTC",
+  "targets": [
+    {
+      "id": "website",
+      "last_checked": "2026-12-14 11:50 UTC",
+      "latency_ms": 210,
+      "name": "Website",
+      "since": "2026-12-14 07:00 UTC",
+      "status": "up",
+      "uptime_24h": 100.0,
+      "uptime_7d": 100.0,
+      "url": null
+    },
+    {
+      "id": "api",
+      "last_checked": "2026-12-14 11:50 UTC",
+      "latency_ms": null,
+      "name": "API",
+      "since": "2026-12-14 07:00 UTC",
+      "status": "down",
+      "uptime_24h": 96.55,
+      "uptime_7d": 96.55,
+      "url": "https://api.example/health?token=***"
+    },
+    {
+      "id": "previews",
+      "last_checked": "2026-12-14 12:00 UTC",
+      "latency_ms": 210,
+      "name": "Previews",
+      "since": "2026-12-14 07:00 UTC",
+      "status": "flapping",
+      "uptime_24h": 50.0,
+      "uptime_7d": 50.0,
+      "url": null
+    },
+    {
+      "id": "staging",
+      "last_checked": null,
+      "latency_ms": null,
+      "name": "Staging",
+      "since": null,
+      "status": "unknown",
+      "uptime_24h": null,
+      "uptime_7d": null,
+      "url": null
+    }
+  ],
+  "title": "Acme status"
+}
