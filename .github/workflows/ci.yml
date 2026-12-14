@@ -1,0 +1,72 @@
+# One workflow for both stacks: each job runs only if its manifest exists.
+#   pyproject.toml -> Python job (uv + mypy if configured + pytest, version matrix)
+#   always         -> hygiene job (pre-commit: whitespace, yaml/json, keys, ruff)
+#   package.json   -> Node job (npm ci + lint + test + build)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      python: ${{ steps.stack.outputs.python }}
+      node: ${{ steps.stack.outputs.node }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: stack
+        run: |
+          echo "python=$([ -f pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "node=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: pre-commit (whitespace, yaml/json, large files, private keys)
+        run: pipx run pre-commit run --all-files --show-diff-on-failure
+
+  python:
+    needs: detect
+    if: needs.detect.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # List every version that `requires-python` in pyproject.toml promises.
+        python-version: ["3.12", "3.13", "3.14"]
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      # --locked fails when uv.lock is stale instead of silently re-resolving.
+      - run: uv sync --locked
+      # Lint and format run in the hygiene job, pinned by .pre-commit-config.yaml,
+      # so CI and the local hook can never disagree on the ruff version.
+      - name: Type check (only if pyproject.toml has [tool.mypy])
+        run: |
+          if grep -q '^\[tool\.mypy\]' pyproject.toml; then uv run mypy; else echo "no [tool.mypy], skipped"; fi
+      - name: Test
+        run: uv run pytest
+
+  node:
+    needs: detect
+    if: needs.detect.outputs.node == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run lint --if-present
+      - run: npm test
+      - run: npm run build --if-present
