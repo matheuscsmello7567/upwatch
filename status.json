@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-19 18:09 UTC",
+  "targets": [
+    {
+      "id": "github-status-api",
+      "last_checked": "2026-12-19 18:09 UTC",
+      "latency_ms": 20,
+      "name": "GitHub status API",
+      "since": "2026-12-14 04:53 UTC",
+      "status": "up",
+      "uptime_24h": 99.22,
+      "uptime_7d": 99.84,
+      "url": "https://www.githubstatus.com/api/v2/status.json"
+    },
+    {
+      "id": "python-org",
+      "last_checked": "2026-12-19 18:09 UTC",
+      "latency_ms": 13,
+      "name": "Python.org",
+      "since": "2026-12-14 04:53 UTC",
+      "status": "up",
+      "uptime_24h": 100.0,
+      "uptime_7d": 100.0,
+      "url": "https://www.python.org/"
+    },
+    {
+      "id": "wikipedia",
+      "last_checked": "2026-12-19 18:09 UTC",
+      "latency_ms": 14,
+      "name": "Wikipedia",
+      "since": "2026-12-14 04:53 UTC",
+      "status": "up",
+      "uptime_24h": 100.0,
+      "uptime_7d": 100.0,
+      "url": "https://www.wikipedia.org/"
+    },
+    {
+      "id": "example-com",
+      "last_checked": "2026-12-19 18:09 UTC",
+      "latency_ms": 63,
+      "name": "example.com",
+      "since": "2026-12-14 04:53 UTC",
+      "status": "up",
+      "uptime_24h": 100.0,
+      "uptime_7d": 100.0,
+      "url": "https://example.com/"
+    }
+  ],
+  "title": "upwatch demo"
+}
